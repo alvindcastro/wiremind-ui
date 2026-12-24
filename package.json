@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "preview": "vite preview",
     "generate:api": "openapi-typescript ../../GolandProjects/wiremind/docs/openapi.yaml -o src/api/schema.d.ts"
   },

@@ -1,5 +1,6 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/DataTable';
+import { LoadError } from '@/components/ui/LoadError';
 import { useTLS, type EnrichedTLSEvent } from '@/hooks/useTLS';
 
 const columns: ColumnDef<EnrichedTLSEvent>[] = [
@@ -45,13 +46,7 @@ const columns: ColumnDef<EnrichedTLSEvent>[] = [
 export default function TLSPage() {
   const { data, isLoading, error } = useTLS();
 
-  if (error) {
-    return (
-      <div className="p-4 bg-red-950/20 border border-red-900 text-red-400 rounded">
-        Error loading TLS events: {(error as Error).message}
-      </div>
-    );
-  }
+  if (error) return <LoadError what="TLS events" error={error} />;
 
   return (
     <div className="space-y-4">

@@ -44,6 +44,8 @@ export interface paths {
                         "application/json": components["schemas"]["EnrichedFlow"][];
                     };
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
                 /** @description Internal server error */
                 500: {
                     headers: {
@@ -98,6 +100,8 @@ export interface paths {
                         "application/json": components["schemas"]["EnrichedFlow"][];
                     };
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
             };
         };
         put?: never;
@@ -116,14 +120,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List malicious findings
-         * @description Returns an aggregate view of all malicious flows and high-threat score findings.
+         * List flows tied to threats
+         * @description Returns flows tied to a known-bad IP or domain, or flagged as beacons. Known-bad matches come first, and threat_reasons says why each flow is listed. High entropy alone does not qualify, because encrypted traffic always has it.
          */
         get: {
             parameters: {
                 query?: {
                     /** @description Maximum number of results to return */
                     limit?: components["parameters"]["Limit"];
+                    /** @description Filter by job UUID */
+                    job_id?: components["parameters"]["JobID"];
                 };
                 header?: never;
                 path?: never;
@@ -140,6 +146,8 @@ export interface paths {
                         "application/json": components["schemas"]["EnrichedFlow"][];
                     };
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
             };
         };
         put?: never;
@@ -159,7 +167,7 @@ export interface paths {
         };
         /**
          * List forensics jobs
-         * @description Returns a list of asynchronous processing jobs.
+         * @description Returns a limited list of asynchronous processing jobs ordered by newest first.
          */
         get: {
             parameters: {
@@ -182,6 +190,8 @@ export interface paths {
                         "application/json": components["schemas"]["Job"][];
                     };
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
                 /** @description Internal server error */
                 500: {
                     headers: {
@@ -201,7 +211,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a forensics job
-         * @description Enqueues a new PCAP file for processing and enrichment.
+         * @description Enqueues a local PCAP or PCAPNG file path for processing and enrichment. Both paths must be inside the folders that jobs may use, by default `data` and `output`.
          */
         post: {
             parameters: {
@@ -213,9 +223,15 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description Path to the input PCAP/PCAPNG file */
+                        /**
+                         * @description Path to the input PCAP/PCAPNG file, inside an allowed input folder
+                         * @example /root/data/sample.pcap
+                         */
                         input_path: string;
-                        /** @description Directory to write JSON results */
+                        /**
+                         * @description Directory to write JSON results, inside an allowed output folder
+                         * @example /root/output
+                         */
                         output_path?: string;
                     };
                 };
@@ -235,13 +251,15 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Invalid request body */
+                /** @description Invalid request body, or a path outside the allowed folders */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
                 /** @description Internal server error */
                 500: {
                     headers: {
@@ -303,6 +321,8 @@ export interface paths {
                     };
                     content?: never;
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
                 /** @description Job not found */
                 404: {
                     headers: {
@@ -336,7 +356,7 @@ export interface paths {
         };
         /**
          * Stream job progress (SSE)
-         * @description Returns a Server-Sent Events stream providing real-time status and progress updates for a specific job.
+         * @description Returns a Server-Sent Events stream of raw Job snapshots for a specific job. The stream emits the current snapshot immediately on connect, then emits data-only polling snapshots without named event types or percent-complete progress.
          */
         get: {
             parameters: {
@@ -366,6 +386,8 @@ export interface paths {
                     };
                     content?: never;
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
                 /** @description Persistence disabled */
                 501: {
                     headers: {
@@ -377,6 +399,850 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{id}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the latest agent findings for a job
+         * @description Returns the newest analysis run. latest is null when no agent has analyzed the job, which differs from a run with an empty findings list.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Job UUID */
+                    id: components["parameters"]["JobPathID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobFindings"];
+                    };
+                };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
+                /** @description Job not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Persistence disabled */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Save the findings of one analysis run
+         * @description Called by the Python agents when a run ends. Saving the same run_id again replaces that run.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Job UUID */
+                    id: components["parameters"]["JobPathID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AnalysisRunCreate"];
+                };
+            };
+            responses: {
+                /** @description Findings saved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            job_id?: string;
+                            run_id?: string;
+                            findings_count?: number;
+                        };
+                    };
+                };
+                /** @description Invalid request body or finding */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
+                /** @description Job not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Request is larger than 64 MiB */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Persistence disabled */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{id}/unmask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look up masked tokens
+         * @description Returns the real values behind masked tokens of one job, and records who asked for
+         *     which token. It always needs a key, even when keys are not required elsewhere.
+         *     For people only. Never offer it to a model.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        tokens: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The values found. Tokens that do not belong to the job are left out. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            values: {
+                                [key: string]: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid request body, or not 1 to 100 tokens */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
+                /** @description Job not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/masked/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List jobs for an AI client
+         * @description Jobs, newest first, without file paths or error text. Like every /masked endpoint, it returns only what may be sent to a cloud model.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Records per page. Larger values are lowered to 100. A page also stops at about 32 KB. */
+                    limit?: components["parameters"]["MaskedLimit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaskedJobList"];
+                    };
+                };
+                /** @description Invalid parameter, or a real address or name where a token is required */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
+                /** @description Persistence disabled */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/masked/jobs/{id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summarize one job */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Job UUID */
+                    id: components["parameters"]["JobPathID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaskedOverview"];
+                    };
+                };
+                /** @description Invalid parameter, or a real address or name where a token is required */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
+                /** @description Job not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Persistence disabled */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/masked/jobs/{id}/flows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the flows of one job */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Address token of either end */
+                    host?: string;
+                    /** @description Port of either end */
+                    port?: number;
+                    /** @description Transport protocol, such as TCP */
+                    protocol?: string;
+                    /** @description Only flows with threat_reasons */
+                    flagged_only?: boolean;
+                    /** @description Records per page. Larger values are lowered to 100. A page also stops at about 32 KB. */
+                    limit?: components["parameters"]["MaskedLimit"];
+                    /** @description next_cursor from the previous page */
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path: {
+                    /** @description Job UUID */
+                    id: components["parameters"]["JobPathID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaskedFlowPage"];
+                    };
+                };
+                /** @description Invalid parameter, or a real address or name where a token is required */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
+                /** @description Job not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Persistence disabled */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/masked/jobs/{id}/flows/{flow}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one flow with its events and findings */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Job UUID */
+                    id: components["parameters"]["JobPathID"];
+                    /** @description Flow token */
+                    flow: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaskedFlowDetail"];
+                    };
+                };
+                /** @description Invalid parameter, or a real address or name where a token is required */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
+                /** @description Job or flow not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Persistence disabled */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/masked/jobs/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the protocol events of one job */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Kind of event */
+                    type: "dns" | "tls" | "http" | "icmp";
+                    /** @description Name or address token in the event. A domain token also matches the hosts under it */
+                    name?: string;
+                    /** @description Flow token */
+                    flow_id?: string;
+                    /** @description Records per page. Larger values are lowered to 100. A page also stops at about 32 KB. */
+                    limit?: components["parameters"]["MaskedLimit"];
+                    /** @description next_cursor from the previous page */
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path: {
+                    /** @description Job UUID */
+                    id: components["parameters"]["JobPathID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaskedEventPage"];
+                    };
+                };
+                /** @description Invalid parameter, or a real address or name where a token is required */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
+                /** @description Job not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Persistence disabled */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/masked/jobs/{id}/hosts/{host}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summarize one address */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Job UUID */
+                    id: components["parameters"]["JobPathID"];
+                    /** @description Address token */
+                    host: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaskedHost"];
+                    };
+                };
+                /** @description Invalid parameter, or a real address or name where a token is required */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
+                /** @description Job or host not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Persistence disabled */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/masked/jobs/{id}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the latest findings of one job */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Finding type, such as DNS_NXDOMAIN */
+                    type?: string;
+                    /** @description Records per page. Larger values are lowered to 100. A page also stops at about 32 KB. */
+                    limit?: components["parameters"]["MaskedLimit"];
+                    /** @description next_cursor from the previous page */
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path: {
+                    /** @description Job UUID */
+                    id: components["parameters"]["JobPathID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaskedFindingPage"];
+                    };
+                };
+                /** @description Invalid parameter, or a real address or name where a token is required */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
+                /** @description Job not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Persistence disabled */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{id}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get job delivery observability
+         * @description Returns delivery/HITL state and recent delivery attempts for a completed analysis job. Delivery state is separate from parse Job.status; analyst rejection is represented here, not as analyst_rejected on the job.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Job UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeliverySummary"];
+                    };
+                };
+                /** @description Missing job ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
+                /** @description Job not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Persistence disabled */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update job delivery state
+         * @description Records n8n workflow run ID, HITL state, retry count, last error class, and report artifact paths without changing parse Job.status.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Job UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DeliveryStateUpdate"];
+                };
+            };
+            responses: {
+                /** @description Delivery state updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeliveryState"];
+                    };
+                };
+                /** @description Invalid request body or delivery status */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
+                /** @description Job not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Persistence disabled */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/jobs/{id}/delivery/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a delivery attempt
+         * @description Records one Slack, email, Jira, S3, or Confluence delivery attempt with n8n workflow run ID, latency, artifact path, and low-cardinality error class.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Job UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DeliveryAttemptCreate"];
+                };
+            };
+            responses: {
+                /** @description Delivery attempt recorded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeliveryAttempt"];
+                    };
+                };
+                /** @description Invalid request body, channel, or attempt status */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
+                /** @description Job not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Persistence disabled */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -401,7 +1267,7 @@ export interface paths {
                     limit?: components["parameters"]["Limit"];
                     /** @description Filter by job UUID */
                     job_id?: components["parameters"]["JobID"];
-                    /** @description Search for domain names */
+                    /** @description Case-insensitive search within queried domain names */
                     query?: string;
                 };
                 header?: never;
@@ -419,6 +1285,8 @@ export interface paths {
                         "application/json": components["schemas"]["EnrichedDNSEvent"][];
                     };
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
             };
         };
         put?: never;
@@ -465,6 +1333,8 @@ export interface paths {
                         "application/json": components["schemas"]["EnrichedTLSEvent"][];
                     };
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
             };
         };
         put?: never;
@@ -511,6 +1381,8 @@ export interface paths {
                         "application/json": components["schemas"]["EnrichedHTTPEvent"][];
                     };
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
             };
         };
         put?: never;
@@ -555,6 +1427,8 @@ export interface paths {
                         "application/json": components["schemas"]["EnrichedICMPEvent"][];
                     };
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
             };
         };
         put?: never;
@@ -574,11 +1448,14 @@ export interface paths {
         };
         /**
          * Get forensics statistics
-         * @description Returns counts of flows and protocol events currently in memory.
+         * @description Returns counts of stored flows and protocol events, or of the in-memory results when persistence is disabled.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Filter by job UUID */
+                    job_id?: components["parameters"]["JobID"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -600,6 +1477,8 @@ export interface paths {
                         };
                     };
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
             };
         };
         put?: never;
@@ -642,6 +1521,8 @@ export interface paths {
                         "application/json": components["schemas"]["IOCEntry"][];
                     };
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
             };
         };
         put?: never;
@@ -671,6 +1552,8 @@ export interface paths {
                         "application/json": components["schemas"]["IOCEntry"];
                     };
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
             };
         };
         delete?: never;
@@ -711,6 +1594,8 @@ export interface paths {
                     };
                     content?: never;
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
             };
         };
         options?: never;
@@ -760,6 +1645,8 @@ export interface paths {
                     };
                     content?: never;
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
             };
         };
         trace?: never;
@@ -804,6 +1691,8 @@ export interface paths {
                         "application/json": components["schemas"]["CaptureJob"];
                     };
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
             };
         };
         delete?: never;
@@ -848,6 +1737,8 @@ export interface paths {
                     };
                     content?: never;
                 };
+                401: components["responses"]["KeyRequired"];
+                403: components["responses"]["PermissionMissing"];
             };
         };
         delete?: never;
@@ -865,7 +1756,7 @@ export interface paths {
         };
         /**
          * Health check
-         * @description Returns the operational status of the API and connected services.
+         * @description Returns O1 runtime health for the API, Postgres, Redis queue, worker heartbeats, queued job depth, and disk free-space checks. Public by design so readiness can be checked before auth.
          */
         get: {
             parameters: {
@@ -882,12 +1773,46 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            status?: "up" | "degraded";
-                            /** @enum {string} */
-                            postgres?: "up" | "down" | "not_initialized";
-                        };
+                        "application/json": components["schemas"]["HealthResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prometheus metrics
+         * @description Exposes Prometheus text-format metrics for API, jobs, parser, enrichment, queue, dependencies, SSE, and delivery observability. Job IDs, workflow run IDs, artifact paths, recipients, and other high-cardinality values must not be used as labels.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Prometheus text-format metrics */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
                     };
                 };
             };
@@ -904,6 +1829,61 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        HealthResponse: {
+            /** @enum {string} */
+            status: "up" | "degraded" | "down";
+            /** Format: date-time */
+            checked_at?: string;
+            /** @enum {string} */
+            postgres?: "up" | "degraded" | "down" | "not_initialized";
+            postgres_latency_ms?: number;
+            postgres_error?: string;
+            /** @enum {string} */
+            redis?: "up" | "degraded" | "down" | "not_initialized";
+            redis_latency_ms?: number;
+            redis_error?: string;
+            queue_depth?: number;
+            in_flight_jobs?: number;
+            retry_count?: number;
+            dead_letter_count?: number;
+            oldest_queued_job_age_seconds?: number;
+            active_worker_count?: number;
+            stale_worker_count?: number;
+            workers?: components["schemas"]["WorkerHealth"][];
+            /** Format: int64 */
+            disk_free_bytes?: number;
+            disk?: components["schemas"]["DiskHealth"][];
+            errors?: components["schemas"]["ComponentError"][];
+        };
+        WorkerHealth: {
+            id?: string;
+            hostname?: string;
+            pid?: number;
+            /** @enum {string} */
+            status?: "idle" | "busy" | "stale";
+            current_job_id?: string;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+            stale?: boolean;
+        };
+        DiskHealth: {
+            /** @enum {string} */
+            name?: "input" | "output" | "temp";
+            path?: string;
+            /** @enum {string} */
+            status?: "up" | "degraded" | "down";
+            /** Format: int64 */
+            free_bytes?: number;
+            /** Format: int64 */
+            total_bytes?: number;
+            error?: string;
+        };
+        ComponentError: {
+            component?: string;
+            message?: string;
+        };
         Job: {
             /** Format: uuid */
             id?: string;
@@ -919,7 +1899,341 @@ export interface components {
             /** Format: date-time */
             updated_at?: string;
         };
+        JobFindings: {
+            /** Format: uuid */
+            job_id: string;
+            latest: components["schemas"]["AnalysisRun"] | null;
+        };
+        AnalysisRunCreate: {
+            run_id: string;
+            /** @description Markdown report. Contains real addresses and names. */
+            summary?: string;
+            /** @description Nodes, edges, and ATT&CK techniques from the correlation agent. */
+            attack_chain?: {
+                [key: string]: unknown;
+            };
+            findings: components["schemas"]["Finding"][];
+        };
+        AnalysisRun: components["schemas"]["AnalysisRunCreate"] & {
+            /** Format: date-time */
+            created_at?: string;
+        };
+        Finding: {
+            finding_id: string;
+            /** @example TLSAgent */
+            agent: string;
+            /** @example TLS_WEAK_CIPHER */
+            type: string;
+            /** @enum {string} */
+            severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+            confidence: number;
+            description?: string;
+            details?: string;
+            /**
+             * Format: date-time
+             * @description Capture time of the evidence
+             */
+            timestamp?: string;
+            flow_id?: string;
+            src_ip?: string;
+            dest_ip?: string;
+            query?: string;
+            sni?: string;
+            host?: string;
+            user_agent?: string;
+            cipher?: string;
+            mitre_refs?: {
+                technique_id: string;
+                tactic?: string;
+                name?: string;
+            }[];
+        };
+        MaskedJob: {
+            id?: string;
+            status?: string;
+            packet_count?: number;
+            flow_count?: number;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        MaskedJobList: {
+            items: components["schemas"]["MaskedJob"][];
+        };
+        MaskedThreat: {
+            malicious?: boolean;
+            score?: number;
+            country?: string;
+            severity?: string;
+            matched_by?: string[];
+        };
+        /** @description The two ends are sorted by address. Neither is known to have opened the connection. */
+        MaskedFlow: {
+            flow_id?: string;
+            ip_a?: string;
+            port_a?: number;
+            ip_b?: string;
+            port_b?: number;
+            protocol?: string;
+            state?: string;
+            /** Format: date-time */
+            start_time?: string;
+            /** Format: date-time */
+            last_seen?: string;
+            packet_count?: number;
+            byte_count?: number;
+            entropy_score?: number;
+            is_beacon?: boolean;
+            beacon_interval_s?: number;
+            beacon_jitter?: number;
+            retransmissions?: number;
+            rst_count?: number;
+            blocked?: boolean;
+            threat_reasons?: string[];
+            threat_a?: components["schemas"]["MaskedThreat"];
+            threat_b?: components["schemas"]["MaskedThreat"];
+        };
+        MaskedFlowPage: {
+            items: components["schemas"]["MaskedFlow"][];
+            /** @description Pass as cursor for the next page. Absent on the last page */
+            next_cursor?: string;
+        };
+        MaskedDNSEvent: {
+            flow_id?: string;
+            /** Format: date-time */
+            timestamp?: string;
+            is_response?: boolean;
+            rcode?: string;
+            questions?: {
+                name?: string;
+                type?: string;
+            }[];
+            answers?: {
+                name?: string;
+                type?: string;
+                ttl?: number;
+                data?: string;
+            }[];
+            threats?: components["schemas"]["MaskedThreat"][];
+            /** @description Questions and answers left out */
+            omitted?: number;
+        };
+        MaskedTLSEvent: {
+            flow_id?: string;
+            /** Format: date-time */
+            timestamp?: string;
+            version?: string;
+            sni?: string;
+            cipher_suites?: string[];
+            threat?: components["schemas"]["MaskedThreat"];
+            /** @description Cipher suites left out */
+            omitted?: number;
+        };
+        MaskedHTTPEvent: {
+            flow_id?: string;
+            /** Format: date-time */
+            timestamp?: string;
+            direction?: string;
+            method?: string;
+            host?: string;
+            url?: string;
+            user_agent?: string;
+            user_agent_id?: string;
+            status_code?: number;
+            content_type?: string;
+            body_size?: number;
+            threat?: components["schemas"]["MaskedThreat"];
+        };
+        /** @description One packet, so source and destination are real. */
+        MaskedICMPEvent: {
+            flow_id?: string;
+            /** Format: date-time */
+            timestamp?: string;
+            src_ip?: string;
+            dst_ip?: string;
+            type_name?: string;
+            size?: number;
+            src_threat?: components["schemas"]["MaskedThreat"];
+            dst_threat?: components["schemas"]["MaskedThreat"];
+        };
+        MaskedEventPage: {
+            items: (components["schemas"]["MaskedDNSEvent"] | components["schemas"]["MaskedTLSEvent"] | components["schemas"]["MaskedHTTPEvent"] | components["schemas"]["MaskedICMPEvent"])[];
+            /** @description Pass as cursor for the next page. Absent on the last page */
+            next_cursor?: string;
+        };
+        MaskedFinding: {
+            type?: string;
+            agent?: string;
+            severity?: string;
+            confidence?: number;
+            /** Format: date-time */
+            timestamp?: string;
+            flow_id?: string;
+            ip_a?: string;
+            ip_b?: string;
+            query?: string;
+            sni?: string;
+            host?: string;
+            user_agent?: string;
+            user_agent_id?: string;
+            cipher?: string;
+            mitre_techniques?: string[];
+        };
+        MaskedFindingPage: {
+            /** @description False when no agent has analyzed the job */
+            analyzed: boolean;
+            /** Format: date-time */
+            analyzed_at?: string;
+            items: components["schemas"]["MaskedFinding"][];
+            /** @description Pass as cursor for the next page. Absent on the last page */
+            next_cursor?: string;
+        };
+        MaskedTally: {
+            name?: string;
+            flows?: number;
+            bytes?: number;
+        };
+        MaskedNameCount: {
+            name?: string;
+            count?: number;
+            /** @description Lookups answered with an error */
+            failed?: number;
+        };
+        MaskedEvidenceCounts: {
+            flows?: number;
+            dns?: number;
+            tls?: number;
+            http?: number;
+            icmp?: number;
+        };
+        MaskedOverview: {
+            job?: components["schemas"]["MaskedJob"];
+            evidence?: components["schemas"]["MaskedEvidenceCounts"];
+            /** Format: date-time */
+            first_seen?: string;
+            /** Format: date-time */
+            last_seen?: string;
+            protocols?: components["schemas"]["MaskedTally"][];
+            host_count?: number;
+            top_hosts?: components["schemas"]["MaskedTally"][];
+            /** @description By the lower port of each flow */
+            top_service_ports?: components["schemas"]["MaskedTally"][];
+            /** @description Number of flows per reason */
+            flagged_flows?: {
+                [key: string]: number;
+            };
+            analyzed?: boolean;
+            /** Format: date-time */
+            analyzed_at?: string;
+            findings?: {
+                type?: string;
+                severity?: string;
+                count?: number;
+            }[];
+        };
+        MaskedHost: {
+            host?: string;
+            flows?: number;
+            bytes?: number;
+            /** Format: date-time */
+            first_seen?: string;
+            /** Format: date-time */
+            last_seen?: string;
+            threat?: components["schemas"]["MaskedThreat"];
+            /** @description Number of flows per reason */
+            flagged_flows?: {
+                [key: string]: number;
+            };
+            peer_count?: number;
+            top_peers?: components["schemas"]["MaskedTally"][];
+            ports_contacted?: components["schemas"]["MaskedTally"][];
+            ports_served?: components["schemas"]["MaskedTally"][];
+            looked_up_count?: number;
+            looked_up?: components["schemas"]["MaskedNameCount"][];
+            /** @description Names that point to this address */
+            resolved_from?: string[];
+            server_names?: components["schemas"]["MaskedNameCount"][];
+            finding_count?: number;
+            findings?: components["schemas"]["MaskedFinding"][];
+        };
+        /** @description Up to 20 of each kind of event. event_counts has the full numbers. */
+        MaskedFlowDetail: {
+            flow?: components["schemas"]["MaskedFlow"];
+            event_counts?: components["schemas"]["MaskedEvidenceCounts"];
+            dns?: components["schemas"]["MaskedDNSEvent"][];
+            tls?: components["schemas"]["MaskedTLSEvent"][];
+            http?: components["schemas"]["MaskedHTTPEvent"][];
+            icmp?: components["schemas"]["MaskedICMPEvent"][];
+            finding_count?: number;
+            findings?: components["schemas"]["MaskedFinding"][];
+        };
+        DeliveryState: {
+            /** Format: uuid */
+            job_id?: string;
+            /** @enum {string} */
+            status?: "pending" | "pending_hitl" | "approved" | "rejected" | "delivering" | "delivered" | "failed";
+            /** @description n8n workflow execution/run identifier. */
+            workflow_run_id?: string;
+            retry_count?: number;
+            /** @description Low-cardinality delivery error class such as missing_artifact or connector_timeout. */
+            last_error?: string;
+            artifact_paths?: string[];
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        DeliveryStateUpdate: {
+            /** @enum {string} */
+            status: "pending" | "pending_hitl" | "approved" | "rejected" | "delivering" | "delivered" | "failed";
+            workflow_run_id?: string;
+            retry_count?: number;
+            last_error?: string;
+            artifact_paths?: string[];
+        };
+        DeliveryAttempt: {
+            id?: number;
+            /** Format: uuid */
+            job_id?: string;
+            /** @enum {string} */
+            channel?: "slack" | "email" | "jira" | "s3" | "confluence";
+            /** @enum {string} */
+            status?: "success" | "failure" | "retry_scheduled" | "dry_run";
+            workflow_run_id?: string;
+            artifact_path?: string;
+            /** @description Low-cardinality delivery error class. */
+            error?: string;
+            /** Format: int64 */
+            duration_ms?: number;
+            /** Format: date-time */
+            attempted_at?: string;
+            /** Format: date-time */
+            created_at?: string;
+        };
+        DeliveryAttemptCreate: {
+            /** @enum {string} */
+            channel: "slack" | "email" | "jira" | "s3" | "confluence";
+            /** @enum {string} */
+            status: "success" | "failure" | "retry_scheduled" | "dry_run";
+            workflow_run_id?: string;
+            artifact_path?: string;
+            error?: string;
+            /** Format: int64 */
+            duration_ms?: number;
+            /** Format: date-time */
+            attempted_at?: string;
+        };
+        DeliverySummary: {
+            /** Format: uuid */
+            job_id?: string;
+            state?: components["schemas"]["DeliveryState"];
+            attempts?: components["schemas"]["DeliveryAttempt"][];
+            /** Format: date-time */
+            updated_at?: string;
+        };
         EnrichedFlow: {
+            job_id?: components["schemas"]["EvidenceJobID"];
             flow_id?: string;
             flow?: components["schemas"]["Flow"];
             src_threat?: components["schemas"]["ThreatContext"];
@@ -928,7 +2242,12 @@ export interface components {
             is_beacon?: boolean;
             beacon_interval_s?: number;
             beacon_jitter?: number;
+            /** @description Why the flow is a threat. Only set by /threats. */
+            threat_reasons?: ("src_ip" | "dst_ip" | "dns_query" | "tls_sni" | "http_host" | "beacon")[];
         };
+        /** @description Job that produced this record. Absent on evidence stored before job scoping. */
+        EvidenceJobID: string;
+        /** @description src and dst are the two ends in sorted order, not the direction of the connection. */
         Flow: {
             flow_id?: string;
             src_ip?: string;
@@ -980,6 +2299,7 @@ export interface components {
             last_reported_at?: string;
         };
         EnrichedDNSEvent: {
+            job_id?: components["schemas"]["EvidenceJobID"];
             event?: components["schemas"]["DNSEvent"];
             domain_threats?: components["schemas"]["ThreatContext"][];
         };
@@ -991,6 +2311,7 @@ export interface components {
             responses?: string[];
         };
         EnrichedTLSEvent: {
+            job_id?: components["schemas"]["EvidenceJobID"];
             event?: components["schemas"]["TLSEvent"];
             sni_threat?: components["schemas"]["ThreatContext"];
         };
@@ -1002,6 +2323,7 @@ export interface components {
             cipher?: string;
         };
         EnrichedHTTPEvent: {
+            job_id?: components["schemas"]["EvidenceJobID"];
             event?: components["schemas"]["HTTPEvent"];
             host_threat?: components["schemas"]["ThreatContext"];
         };
@@ -1014,6 +2336,7 @@ export interface components {
             user_agent?: string;
         };
         EnrichedICMPEvent: {
+            job_id?: components["schemas"]["EvidenceJobID"];
             event?: components["schemas"]["ICMPEvent"];
             src_threat?: components["schemas"]["ThreatContext"];
             dst_threat?: components["schemas"]["ThreatContext"];
@@ -1048,8 +2371,36 @@ export interface components {
             dst_ip?: string;
         };
     };
-    responses: never;
+    responses: {
+        /**
+         * @description The key is missing, unknown, revoked, or expired. A missing key is accepted unless
+         *     `api_keys_required` is on.
+         */
+        KeyRequired: {
+            headers: {
+                "WWW-Authenticate"?: string;
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
+        /**
+         * @description The key does not have the permission in `x-permission`. Browsers also get this when
+         *     the site is not in `cors.allowed_origins`.
+         */
+        PermissionMissing: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
+    };
     parameters: {
+        /** @description Job UUID */
+        JobPathID: string;
+        /** @description Records per page. Larger values are lowered to 100. A page also stops at about 32 KB. */
+        MaskedLimit: number;
+        /** @description next_cursor from the previous page */
+        Cursor: string;
         /** @description Maximum number of results to return */
         Limit: number;
         /** @description Filter by job UUID */

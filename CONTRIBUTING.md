@@ -103,10 +103,10 @@ git push --force-with-lease
 | Step | Status |
 |---|---|
 | Install dependencies (`npm ci`) | Active |
-| Type check (`npm run typecheck`) | Pending `tsconfig.json` |
+| Type check (`npm run typecheck`) | Active |
 | Lint (`npm run lint`) | Pending ESLint setup |
-| Build (`npm run build`) | Pending Vite setup |
-| Tests (`npm run test`) | Pending Vitest setup |
+| Tests (`npm run test`) | Active |
+| Build (`npm run build`) | Active |
 
 All active steps must pass before a PR can be merged.
 

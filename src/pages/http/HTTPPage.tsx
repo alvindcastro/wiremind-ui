@@ -1,5 +1,6 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/ui/DataTable";
+import { LoadError } from "@/components/ui/LoadError";
 import { useHTTP } from "@/hooks/useHTTP";
 import { components } from "@/api/schema";
 
@@ -36,7 +37,9 @@ const columns: ColumnDef<EnrichedHTTPEvent>[] = [
 ];
 
 export default function HTTPPage() {
-  const { data, isLoading } = useHTTP();
+  const { data, isLoading, error } = useHTTP();
+
+  if (error) return <LoadError what="HTTP events" error={error} />;
 
   return (
     <div className="space-y-4 p-8 pt-6">
