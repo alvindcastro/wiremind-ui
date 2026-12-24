@@ -16,23 +16,34 @@ const columns: ColumnDef<EnrichedHTTPEvent>[] = [
     },
   },
   {
+    accessorKey: "event.direction",
+    header: "Direction",
+    cell: ({ row }) => (row.original.event?.direction === "response" ? "Response" : "Request"),
+  },
+  {
     accessorKey: "event.method",
     header: "Method",
-    cell: ({ row }) => <span className="font-mono font-bold">{row.original.event?.method}</span>,
+    cell: ({ row }) => <span className="font-mono font-bold">{row.original.event?.method || "-"}</span>,
   },
   {
     accessorKey: "event.host",
     header: "Host",
+    cell: ({ row }) => row.original.event?.host || "-",
   },
   {
-    accessorKey: "event.path",
+    accessorKey: "event.url",
     header: "Path",
-    cell: ({ row }) => <span className="max-w-[300px] truncate block" title={row.original.event?.path}>{row.original.event?.path}</span>,
+    cell: ({ row }) => <span className="max-w-[300px] truncate block" title={row.original.event?.url}>{row.original.event?.url || "-"}</span>,
+  },
+  {
+    accessorKey: "event.status_code",
+    header: "Status",
+    cell: ({ row }) => row.original.event?.status_code || "-",
   },
   {
     accessorKey: "event.user_agent",
     header: "User Agent",
-    cell: ({ row }) => <span className="max-w-[200px] truncate block text-xs text-muted-foreground" title={row.original.event?.user_agent}>{row.original.event?.user_agent}</span>,
+    cell: ({ row }) => <span className="max-w-[200px] truncate block text-xs text-muted-foreground" title={row.original.event?.user_agent}>{row.original.event?.user_agent || "-"}</span>,
   },
 ];
 

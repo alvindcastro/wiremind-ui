@@ -159,6 +159,9 @@ CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3001
 ### Phase 2 — Core Data Tables ✅
 *Goal: all six data-view pages showing live data with column filters.*
 
+> The tables and their main columns are built. The search bars, filters, sorting, paging,
+> expandable rows, and highlighting below are not, although the items are ticked.
+
 - [x] **U2.1** Build generic `<DataTable>` component with TanStack Table (column def props, client-side filter, sort, pagination)
 - [x] **U2.2** Add `<ThreatBadge score={n} />` component (0–33 green, 34–66 amber, 67–100 red)
 - [x] **U2.3** **Flows page** — columns: flow_id, src_ip:port → dst_ip:port, protocol, packets, bytes, entropy, is_beacon, threat_score. Filter bar: src_ip, dst_ip, protocol, job_id

@@ -154,3 +154,56 @@ describe('a failed request', () => {
     expect(api).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('event pages', () => {
+  // Records as the API sends them: lists can be null, and fields of the other direction are empty.
+  const at = '2024-11-26T04:50:00Z';
+  const cells = (text: string) =>
+    within(screen.getByText(text).closest('tr')!).getAllByRole('cell').slice(1).map((cell) => cell.textContent);
+
+  it('show what a DNS lookup asked and what came back', async () => {
+    const event = (questions: unknown, answers: unknown, rcode = 'NOERROR', is_response = true) =>
+      ({ event: { timestamp: at, is_response, rcode, questions, answers } });
+    api.mockImplementation(() => json([
+      event([{ name: 'asked.example', type: 'A' }], null, 'NOERROR', false),
+      event([{ name: 'found.example', type: 'AAAA' }], [
+        { name: 'found.example', type: 'CNAME', ttl: 60, data: 'cdn.example' },
+        { name: 'cdn.example', type: 'AAAA', ttl: 60, data: '2001:db8::1' },
+      ]),
+      event([{ name: 'missing.example', type: 'A' }], null, 'NXDOMAIN'),
+      event([{ name: 'empty.example', type: 'MX' }], null),
+      event(null, null, 'FORMERR'),
+    ]));
+    open('/dns');
+    await screen.findByText('found.example');
+    expect(cells('asked.example')).toEqual(['asked.example', 'A', 'Query', '-']);
+    expect(cells('found.example')).toEqual(['found.example', 'AAAA', 'NOERROR', 'cdn.example, 2001:db8::1']);
+    expect(cells('missing.example')).toEqual(['missing.example', 'A', 'NXDOMAIN', '-']);
+    expect(cells('empty.example')).toEqual(['empty.example', 'MX', 'NOERROR', '-']);
+    expect(cells('FORMERR')).toEqual(['-', '-', 'FORMERR', '-']);
+  });
+
+  it('show the ciphers a TLS client offered', async () => {
+    api.mockImplementation(() => json([
+      { event: { timestamp: at, sni: 'site.example', version: 'TLS 1.3', cipher_suites: ['TLS_AES_128_GCM_SHA256', 'TLS_RSA_WITH_RC4_128_SHA'] } },
+      { event: { timestamp: at, sni: 'cut.example', version: 'TLS 1.2', cipher_suites: null } },
+    ]));
+    open('/tls');
+    await screen.findByText('site.example');
+    // The capture holds the client's list, not the server's choice.
+    expect(screen.getByRole('columnheader', { name: 'Offered Ciphers' })).toBeInTheDocument();
+    expect(cells('site.example')).toEqual(['site.example', 'TLS 1.3', 'TLS_AES_128_GCM_SHA256, TLS_RSA_WITH_RC4_128_SHA']);
+    expect(cells('cut.example')).toEqual(['cut.example', 'TLS 1.2', '-']);
+  });
+
+  it('show HTTP requests and responses', async () => {
+    api.mockImplementation(() => json([
+      { event: { timestamp: at, direction: 'request', method: 'GET', url: '/a?b=1', host: 'site.example', user_agent: 'curl/8', status_code: 0, content_type: '' } },
+      { event: { timestamp: at, direction: 'response', method: '', url: '', host: '', user_agent: '', status_code: 404, content_type: 'text/html' } },
+    ]));
+    open('/http');
+    await screen.findByText('/a?b=1');
+    expect(cells('/a?b=1')).toEqual(['Request', 'GET', 'site.example', '/a?b=1', '-', 'curl/8']);
+    expect(cells('404')).toEqual(['Response', '-', '-', '-', '404', '-']);
+  });
+});
