@@ -32,11 +32,12 @@ const columns: ColumnDef<EnrichedTLSEvent>[] = [
     ),
   },
   {
-    accessorFn: (row) => row.event?.cipher,
-    id: 'cipher',
-    header: 'Cipher',
+    // Only the client's opening message is captured, so the cipher the server chose is unknown.
+    accessorFn: (row) => row.event?.cipher_suites?.join(', '),
+    id: 'cipher_suites',
+    header: 'Offered Ciphers',
     cell: ({ getValue }) => (
-      <span className="text-zinc-400 text-xs">
+      <span className="text-zinc-400 text-xs truncate max-w-[400px] block" title={getValue<string>()}>
         {getValue<string>() || '-'}
       </span>
     ),
@@ -53,7 +54,7 @@ export default function TLSPage() {
       <div>
         <h2 className="text-2xl font-bold tracking-tight">TLS Events</h2>
         <p className="text-zinc-400">
-          Historical TLS handshakes including SNI, version, and cipher suites.
+          Historical TLS handshakes including SNI, version, and the cipher suites the client offered.
         </p>
       </div>
 

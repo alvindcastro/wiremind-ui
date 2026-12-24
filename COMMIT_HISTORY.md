@@ -2,6 +2,18 @@
 
 This file acts as a log of code changes and pseudo-documentation for the `wiremind-ui` project.
 
+## [2026-12-24] - Event Columns That Were Always Empty
+
+### Changes
+- DNS: Query Name, QType, and Responses show real values. A new Result column tells a query from a response and shows errors such as `NXDOMAIN`.
+- TLS: the Cipher column is now Offered Ciphers. A capture holds the list the client sent, not the cipher the server chose.
+- HTTP: Path shows the request path. New Direction and Status columns, because responses have no method, host, or path and their rows were blank.
+- ICMP: the page is type checked like the others.
+- `src/api/schema.d.ts` is regenerated from the corrected `openapi.yaml` in `wiremind`. The type check now fails when a page uses a field the API does not send.
+
+### Documentation
+- `docs/UI_PLAN_WS.md` says which parts of Phase 2 are not built: search, filters, sorting, paging, expandable rows, and highlighting.
+
 ## [2026-12-24] - API Key And Visible Errors (Wiremind M6, Step 3)
 
 ### Changes
@@ -13,7 +25,7 @@ This file acts as a log of code changes and pseudo-documentation for the `wiremi
 
 ### Documentation
 - New: `docs/API_KEY.md`. `docs/UI_PLAN_WS.md` now plans the job stream with `fetch`, because `EventSource` cannot send a key.
-- **Known problem, not changed here**: with real data, some columns are always empty: Query Name, QType, and Responses on DNS, Cipher on TLS, and Path on HTTP. The pages follow `openapi.yaml`, which names fields the API does not send.
+- **Known problem, fixed in the entry above**: with real data, some columns were always empty: Query Name, QType, and Responses on DNS, Cipher on TLS, and Path on HTTP. The pages follow `openapi.yaml`, which names fields the API does not send.
 
 ## [2026-04-04] - Fix ICMP Event Data Mapping (Phase 2/7)
 

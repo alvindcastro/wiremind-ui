@@ -3,11 +3,14 @@ import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/ui/DataTable";
 import { LoadError } from "@/components/ui/LoadError";
 import { useICMP } from "@/hooks/useICMP";
+import { components } from "@/api/schema";
+
+type EnrichedICMPEvent = components["schemas"]["EnrichedICMPEvent"];
 
 export default function ICMPPage() {
   const { data, isLoading, error } = useICMP();
 
-  const columns = useMemo<ColumnDef<any>[]>(
+  const columns = useMemo<ColumnDef<EnrichedICMPEvent>[]>(
     () => [
       {
         accessorKey: "event.timestamp",

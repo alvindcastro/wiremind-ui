@@ -2238,6 +2238,7 @@ export interface components {
             flow?: components["schemas"]["Flow"];
             src_threat?: components["schemas"]["ThreatContext"];
             dst_threat?: components["schemas"]["ThreatContext"];
+            flow_health?: components["schemas"]["FlowHealth"];
             entropy_score?: number;
             is_beacon?: boolean;
             beacon_interval_s?: number;
@@ -2258,9 +2259,21 @@ export interface components {
             /** Format: date-time */
             start_time?: string;
             /** Format: date-time */
-            end_time?: string;
+            last_seen?: string;
             packet_count?: number;
+            /** Format: int64 */
             byte_count?: number;
+            /** @enum {string} */
+            state?: "SYN" | "ESTABLISHED" | "FIN" | "RST" | "UNKNOWN";
+        };
+        FlowHealth: {
+            flow_id?: string;
+            retransmissions?: number;
+            rst_count?: number;
+            zero_window_count?: number;
+            dup_ack_count?: number;
+            /** @description The flow was reset, or stalled on a full receiver */
+            blocked?: boolean;
         };
         ThreatContext: {
             indicator?: string;
@@ -2304,36 +2317,78 @@ export interface components {
             domain_threats?: components["schemas"]["ThreatContext"][];
         };
         DNSEvent: {
+            flow_id?: string;
             /** Format: date-time */
             timestamp?: string;
-            query?: string;
-            qtype?: string;
-            responses?: string[];
+            query_id?: number;
+            is_response?: boolean;
+            opcode?: number;
+            /** @description Result of a response, such as NXDOMAIN. Queries always have NOERROR. */
+            rcode?: string;
+            questions?: components["schemas"]["DNSQuestion"][] | null;
+            answers?: components["schemas"]["DNSAnswer"][] | null;
+        };
+        DNSQuestion: {
+            name?: string;
+            /** @example AAAA */
+            type?: string;
+        };
+        DNSAnswer: {
+            name?: string;
+            /** @example CNAME */
+            type?: string;
+            ttl?: number;
+            /** @description The address or name in the record */
+            data?: string;
         };
         EnrichedTLSEvent: {
             job_id?: components["schemas"]["EvidenceJobID"];
             event?: components["schemas"]["TLSEvent"];
             sni_threat?: components["schemas"]["ThreatContext"];
         };
+        /** @description The client's opening message. What the server chose is not recorded. */
         TLSEvent: {
+            flow_id?: string;
             /** Format: date-time */
             timestamp?: string;
-            sni?: string;
+            /** @description The first version the client lists */
             version?: string;
-            cipher?: string;
+            sni?: string;
+            /** @description Every cipher suite the client offers */
+            cipher_suites?: string[] | null;
+            supported_versions?: string[] | null;
+            is_client_hello?: boolean;
         };
         EnrichedHTTPEvent: {
             job_id?: components["schemas"]["EvidenceJobID"];
             event?: components["schemas"]["HTTPEvent"];
             host_threat?: components["schemas"]["ThreatContext"];
         };
+        /** @description One request or one response. Fields of the other kind are empty. */
         HTTPEvent: {
+            flow_id?: string;
             /** Format: date-time */
             timestamp?: string;
+            /** @enum {string} */
+            direction?: "request" | "response";
+            /** @description Requests only */
             method?: string;
+            /** @description Requests only. Usually the path and query, without the host. */
+            url?: string;
+            /** @description Requests only */
             host?: string;
-            path?: string;
+            /** @description Requests only */
             user_agent?: string;
+            /** @description Responses only, otherwise 0 */
+            status_code?: number;
+            /** @description Responses only */
+            content_type?: string;
+            /** Format: int64 */
+            body_size?: number;
+            /** @description Can hold cookies and credentials. */
+            headers?: {
+                [key: string]: string;
+            } | null;
         };
         EnrichedICMPEvent: {
             job_id?: components["schemas"]["EvidenceJobID"];
@@ -2363,12 +2418,17 @@ export interface components {
             created_at?: string;
         };
         ICMPEvent: {
+            flow_id?: string;
             /** Format: date-time */
             timestamp?: string;
-            type?: number;
-            code?: number;
             src_ip?: string;
             dst_ip?: string;
+            /** @description The ICMP type number */
+            type_code?: number;
+            code?: number;
+            /** @example EchoRequest */
+            type_name?: string;
+            size?: number;
         };
     };
     responses: {
