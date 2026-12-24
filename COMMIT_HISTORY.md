@@ -2,6 +2,19 @@
 
 This file acts as a log of code changes and pseudo-documentation for the `wiremind-ui` project.
 
+## [2026-12-24] - API Key And Visible Errors (Wiremind M6, Step 3)
+
+### Changes
+- The UI asks for an API key when the API answers `401`, keeps it until the tab closes, and sends it with each request. The **API key** button changes or removes it.
+- Every page says why a request failed. The HTTP and ICMP pages used to show an empty table, and Flows and Threats gave no reason.
+- Refused requests are no longer retried.
+- `src/api/schema.d.ts` is regenerated from the current `openapi.yaml`.
+- The type check, tests, and build now run on GitHub for every pull request.
+
+### Documentation
+- New: `docs/API_KEY.md`. `docs/UI_PLAN_WS.md` now plans the job stream with `fetch`, because `EventSource` cannot send a key.
+- **Known problem, not changed here**: with real data, some columns are always empty: Query Name, QType, and Responses on DNS, Cipher on TLS, and Path on HTTP. The pages follow `openapi.yaml`, which names fields the API does not send.
+
 ## [2026-04-04] - Fix ICMP Event Data Mapping (Phase 2/7)
 
 ### Changes

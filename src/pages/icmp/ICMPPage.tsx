@@ -1,10 +1,11 @@
 import { useMemo } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/ui/DataTable";
+import { LoadError } from "@/components/ui/LoadError";
 import { useICMP } from "@/hooks/useICMP";
 
 export default function ICMPPage() {
-  const { data, isLoading } = useICMP();
+  const { data, isLoading, error } = useICMP();
 
   const columns = useMemo<ColumnDef<any>[]>(
     () => [
@@ -41,6 +42,8 @@ export default function ICMPPage() {
     ],
     []
   );
+
+  if (error) return <LoadError what="ICMP events" error={error} />;
 
   return (
     <div className="space-y-4">

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { client } from '@/api/client';
+import { client, load } from '@/api/client';
 import { components } from '@/api/schema';
 
 type EnrichedFlow = components['schemas']['EnrichedFlow'];
@@ -14,12 +14,7 @@ export function useFlows(params?: {
   return useQuery({
     queryKey: ['flows', params],
     queryFn: async () => {
-      const { data, error } = await client.GET('/flows', {
-        params: {
-          query: params,
-        },
-      });
-      if (error) throw error;
+      const data = await load(client.GET('/flows', { params: { query: params } }));
       return data as EnrichedFlow[];
     },
   });

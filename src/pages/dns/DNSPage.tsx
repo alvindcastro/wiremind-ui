@@ -1,5 +1,6 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/DataTable';
+import { LoadError } from '@/components/ui/LoadError';
 import { useDNS, type EnrichedDNSEvent } from '@/hooks/useDNS';
 
 const columns: ColumnDef<EnrichedDNSEvent>[] = [
@@ -45,13 +46,7 @@ const columns: ColumnDef<EnrichedDNSEvent>[] = [
 export default function DNSPage() {
   const { data, isLoading, error } = useDNS();
 
-  if (error) {
-    return (
-      <div className="p-4 bg-red-950/20 border border-red-900 text-red-400 rounded">
-        Error loading DNS events: {(error as Error).message}
-      </div>
-    );
-  }
+  if (error) return <LoadError what="DNS events" error={error} />;
 
   return (
     <div className="space-y-4">

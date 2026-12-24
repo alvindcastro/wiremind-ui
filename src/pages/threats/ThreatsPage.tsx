@@ -1,9 +1,9 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/DataTable';
+import { LoadError } from '@/components/ui/LoadError';
 import { ThreatBadge } from '@/components/ui/ThreatBadge';
 import { useThreats } from '@/hooks/useThreats';
 import { components } from '@/api/schema';
-import { AlertCircle } from 'lucide-react';
 
 type EnrichedFlow = components['schemas']['EnrichedFlow'];
 
@@ -69,16 +69,9 @@ const columns: ColumnDef<EnrichedFlow>[] = [
 ];
 
 export default function ThreatsPage() {
-  const { data, isLoading, isError, error } = useThreats();
+  const { data, isLoading, error } = useThreats();
 
-  if (isError) {
-    return (
-      <div className="flex items-center gap-2 p-4 text-red-500 bg-red-500/10 rounded-md border border-red-500/20">
-        <AlertCircle className="h-5 w-5" />
-        <p>Error loading threats: {(error as Error).message}</p>
-      </div>
-    );
-  }
+  if (error) return <LoadError what="threats" error={error} />;
 
   return (
     <div className="space-y-4">

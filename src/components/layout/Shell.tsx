@@ -8,6 +8,7 @@ import {
   Lock, 
   FileJson, 
   Hash, 
+  KeyRound,
   Briefcase, 
   Settings,
   Menu,
@@ -15,6 +16,8 @@ import {
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { apiKey, useApiKey } from '@/api/apiKey';
+import { ApiKeyDialog } from '@/components/ApiKeyDialog';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -35,6 +38,7 @@ const navItems = [
 
 export default function Shell() {
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
+  const { key } = useApiKey();
 
   return (
     <div className="flex h-screen w-full bg-zinc-950 text-zinc-50 overflow-hidden">
@@ -80,6 +84,17 @@ export default function Shell() {
         <header className="h-16 border-b border-zinc-800 flex items-center justify-between px-6 bg-zinc-950">
           <h1 className="text-sm font-medium text-zinc-400">Project: Default</h1>
           <div className="flex items-center gap-4">
+            <button
+              onClick={() => apiKey.ask()}
+              title={key ? 'This tab sends a key' : 'This tab sends no key'}
+              className={cn(
+                "flex items-center gap-2 px-3 py-1.5 rounded-md text-sm hover:bg-zinc-900",
+                key ? "text-emerald-500" : "text-zinc-400"
+              )}
+            >
+              <KeyRound size={16} />
+              API key
+            </button>
             <div className="h-8 w-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-medium">
               JD
             </div>
@@ -91,6 +106,7 @@ export default function Shell() {
           <Outlet />
         </main>
       </div>
+      <ApiKeyDialog />
     </div>
   );
 }

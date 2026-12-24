@@ -1,9 +1,9 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/DataTable';
+import { LoadError } from '@/components/ui/LoadError';
 import { ThreatBadge } from '@/components/ui/ThreatBadge';
 import { useFlows } from '@/hooks/useFlows';
 import { components } from '@/api/schema';
-import { AlertCircle } from 'lucide-react';
 
 type EnrichedFlow = components['schemas']['EnrichedFlow'];
 
@@ -69,16 +69,9 @@ const columns: ColumnDef<EnrichedFlow>[] = [
 ];
 
 export default function FlowsPage() {
-  const { data, isLoading, isError, error } = useFlows();
+  const { data, isLoading, error } = useFlows();
 
-  if (isError) {
-    return (
-      <div className="flex items-center gap-2 p-4 text-red-500 bg-red-500/10 rounded-md border border-red-500/20">
-        <AlertCircle className="h-5 w-5" />
-        <p>Error loading flows: {(error as Error).message}</p>
-      </div>
-    );
-  }
+  if (error) return <LoadError what="flows" error={error} />;
 
   return (
     <div className="space-y-4">

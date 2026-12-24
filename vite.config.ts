@@ -13,7 +13,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: [],
+    setupFiles: ['./src/test/setup.ts'],
+    env: { VITE_API_URL: 'http://wiremind.test/api/v1' },
   },
   server: {
     proxy: {
